@@ -46,6 +46,23 @@ if (sentences.length !== 2) {
 if (!(TARGET_PRICE_USD > REFERENCE_PRICE_USD && REFERENCE_PRICE_USD > INVALIDATION_PRICE_USD)) {
   throw new Error("price ladder is not sane: target > reference > invalidation required");
 }
+// Range sanity: a one-day call must stay close to the reference price.
+// A target more than 20% above, or an invalidation more than 20% below,
+// would be a lottery ticket, not a sharp call; the slide target must sit
+// strictly below the invalidation it follows.
+if (TARGET_PRICE_USD > REFERENCE_PRICE_USD * 1.2) {
+  throw new Error(`target $${TARGET_PRICE_USD} is more than 20% above the reference $${REFERENCE_PRICE_USD}`);
+}
+if (INVALIDATION_PRICE_USD < REFERENCE_PRICE_USD * 0.8) {
+  throw new Error(`invalidation $${INVALIDATION_PRICE_USD} is more than 20% below the reference $${REFERENCE_PRICE_USD}`);
+}
+if (!(SLIDE_TARGET_USD < INVALIDATION_PRICE_USD)) {
+  throw new Error("slide target must sit below the invalidation price");
+}
+// The reference price itself must be a plausible BTC spot price.
+if (!(REFERENCE_PRICE_USD >= 1000 && REFERENCE_PRICE_USD <= 1000000)) {
+  throw new Error(`reference price $${REFERENCE_PRICE_USD} is not a plausible BTC spot price`);
+}
 // The call must name tomorrow: it is a call for tomorrow, not a recap.
 if (!CALL.includes("tomorrow")) {
   throw new Error("call must name tomorrow");
