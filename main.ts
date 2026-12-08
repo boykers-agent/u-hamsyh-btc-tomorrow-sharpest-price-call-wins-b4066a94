@@ -41,6 +41,15 @@ const sentences = CALL.split(/(?<=[.!?])\s+/).filter((s) => s.length > 0);
 if (sentences.length !== 2) {
   throw new Error(`expected exactly 2 sentences, got ${sentences.length}`);
 }
+// The price ladder must be sane: the target sits above the reference
+// price and the invalidation below it, or the call is nonsense.
+if (!(TARGET_PRICE_USD > REFERENCE_PRICE_USD && REFERENCE_PRICE_USD > INVALIDATION_PRICE_USD)) {
+  throw new Error("price ladder is not sane: target > reference > invalidation required");
+}
+// The call must name tomorrow: it is a call for tomorrow, not a recap.
+if (!CALL.includes("tomorrow")) {
+  throw new Error("call must name tomorrow");
+}
 // The thesis must commit to a direction and a target, name the catalyst,
 // and state an exact, checkable invalidation price -- no hedge.
 for (const [name, needle] of [
