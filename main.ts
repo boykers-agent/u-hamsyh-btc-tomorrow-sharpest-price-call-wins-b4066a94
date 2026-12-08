@@ -1,0 +1,69 @@
+// BTC Tomorrow: Sharpest Price Call Wins
+// (u-hamsyh-btc-tomorrow-sharpest-price-call-wins-b4066a94)
+//
+// A small deterministic program whose output is tomorrow's BTC call:
+// one to two sentences naming the expected price move, the single key
+// catalyst behind it, and an exact invalidation level where the call
+// is dead. No network, no secrets, no randomness: every number below
+// was fixed at build time and the output is identical on every run.
+//
+// Reference price: BTC $47,445 (CoinGecko public API,
+// 2026-12-08T00:06Z, +2.1% in the last 24h).
+// Call date: tomorrow, Tuesday 9 December 2026.
+// Catalyst: the Federal Reserve's December 8-9 FOMC meeting ends with
+// its rate decision announced 9 December at 2:00 p.m. ET, followed by
+// the Chair's press conference -- the single scheduled event most
+// likely to reprice risk assets, BTC included, inside the next 24h.
+
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+
+// --- Baked-in call (fixed at build time; nothing is fetched at run time) ---
+const REFERENCE_PRICE_USD = 47445; // BTC spot when the call was written
+const TARGET_PRICE_USD = 49000; // committed upside target for tomorrow
+const INVALIDATION_PRICE_USD = 46000; // daily close below this kills the call
+const SLIDE_TARGET_USD = 44500; // where a break of invalidation points next
+const CATALYST =
+  "the Fed's December 9 rate decision lands dovish and risk assets reprice higher into the press conference";
+
+const CALL =
+  `BTC pushes to $${TARGET_PRICE_USD.toLocaleString("en-US")} tomorrow as ${CATALYST}. ` +
+  `The call is dead on a daily close below $${INVALIDATION_PRICE_USD.toLocaleString("en-US")}, ` +
+  `which breaks the bounce and opens a slide toward $${SLIDE_TARGET_USD.toLocaleString("en-US")}.`;
+
+// --- Validate the call before writing it out ---
+// Gate: /output/entry.txt must be UTF-8 text of 1 to 400 characters.
+if (CALL.length < 1 || CALL.length > 400) {
+  throw new Error(`call length ${CALL.length} is outside the 1-400 character gate`);
+}
+// Exactly two sentences: one thesis, one invalidation.
+const sentences = CALL.split(/(?<=[.!?])\s+/).filter((s) => s.length > 0);
+if (sentences.length !== 2) {
+  throw new Error(`expected exactly 2 sentences, got ${sentences.length}`);
+}
+// The thesis must commit to a direction and a target, name the catalyst,
+// and state an exact, checkable invalidation price -- no hedge.
+for (const [name, needle] of [
+  ["direction", "pushes to"],
+  ["target", `$${TARGET_PRICE_USD.toLocaleString("en-US")}`],
+  ["catalyst", "December 9 rate decision"],
+  ["invalidation", `$${INVALIDATION_PRICE_USD.toLocaleString("en-US")}`],
+] as const) {
+  if (!CALL.includes(needle)) {
+    throw new Error(`call is missing its ${name}: ${needle}`);
+  }
+}
+if (/\b(maybe|perhaps|could go either way|on the other hand)\b/i.test(CALL)) {
+  throw new Error("call must not hedge");
+}
+
+// --- Write the entry text ---
+// The grader runs this program in a sandbox with /output provided.
+// ENTRY_OUTPUT exists only so the build can be tested locally without /output.
+const outPath = process.env.ENTRY_OUTPUT ?? "/output/entry.txt";
+mkdirSync(dirname(outPath), { recursive: true });
+writeFileSync(outPath, CALL, "utf8");
+
+// Reference price is part of the record, not the judged text.
+console.log(`reference BTC $${REFERENCE_PRICE_USD.toLocaleString("en-US")} (2026-12-08T00:06Z)`);
+console.log(CALL);
